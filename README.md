@@ -1,5 +1,21 @@
 # KHETT
 
+An evidence workspace where a reviewer can trace an AI recommendation back to a document.
+
+<p align="center">
+  <img src="docs/portfolio/khett.webp" width="552" alt="A green checklist beside a shield with a raised white tick.">
+</p>
+
+Open a control, inspect the evidence behind a suggested assessment and record the human reviewer’s decision. The report should let another reviewer follow the same trail.
+
+The [architecture](docs/ARCHITECTURE.md) explains the workspace. The [upstream notes](docs/UPSTREAM.md) identify the pinned CISO Assistant Community base and the [acceptance checklist](docs/ACCEPTANCE.md) tracks verification.
+
+`Django` · `SvelteKit` · `Qdrant` · `Codex`
+
+[Local setup](#local-deployment) · [Licensing](#licensing)
+
+## Project notes
+
 Governance, made traceable.
 
 KHETT extends CISO Assistant Community v4.1.3 with an organization-scoped evidence
