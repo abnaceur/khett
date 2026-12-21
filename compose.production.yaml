@@ -1,0 +1,21 @@
+# Use scripts/environment.py to initialize, seed and start the isolated production project.
+services:
+  backend:
+    environment:
+      KHETT_PRODUCTION: 'true'
+      KHETT_SEED_DEMO: ''
+      KHETT_SKIP_BOOTSTRAP: 'true'
+  worker:
+    environment:
+      KHETT_PRODUCTION: 'true'
+      KHETT_SEED_DEMO: ''
+      KHETT_SKIP_BOOTSTRAP: 'true'
+  huey:
+    environment:
+      KHETT_PRODUCTION: 'true'
+      KHETT_SEED_DEMO: ''
+      KHETT_SKIP_BOOTSTRAP: 'true'
+  proxy:
+    environment:
+      KHETT_HSTS_SECONDS: '31536000'
+    ports: !override ['80:80', '443:443']

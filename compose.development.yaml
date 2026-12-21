@@ -1,0 +1,4 @@
+# A separate local deployment initialized from the same seed as production.
+services:
+  proxy:
+    ports: !override ['127.0.0.1:9443:9443']

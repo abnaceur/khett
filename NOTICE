@@ -1,0 +1,8 @@
+KHETT — Governance, made traceable.
+KHETT modifications are licensed AGPL-3.0-only.
+Based on CISO Assistant Community v4.1.3, copyright intuitem and contributors.
+Upstream licensing notices are retained in the pinned upstream/ submodule.
+The separately licensed upstream/enterprise directory is excluded from all builds.
+Codex CLI is an OpenAI open-source component with its own license; the Codex
+service and account access are governed by OpenAI's applicable service terms.
+Framework reference identifiers are mappings, not reproductions of standards.

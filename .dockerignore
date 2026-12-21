@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+.secrets
+.runtime
+.build
+backups
+node_modules
+**/node_modules
+**/test-results
+**/.pytest_cache
+**/__pycache__
+upstream/enterprise
+upstream/.git
+upstream/frontend/node_modules
+upstream/backend/.venv

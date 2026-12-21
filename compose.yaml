@@ -1,0 +1,160 @@
+name: khett
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: khett-backend:local
+  user: "${KHETT_UID:-1001}:${KHETT_GID:-1001}"
+  environment: &backend-env
+    DJANGO_SETTINGS_MODULE: khett_settings
+    DJANGO_SECRET_KEY_FILE: /run/secrets/django_key
+    POSTGRES_NAME: khett
+    POSTGRES_USER: khett
+    POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    CISO_ASSISTANT_URL: ${KHETT_URL:-https://localhost:8443}
+    ALLOWED_HOSTS: ${KHETT_ALLOWED_HOSTS:-backend,localhost,127.0.0.1}
+    DJANGO_DEBUG: 'False'
+    HOME: /tmp
+    QDRANT_URL: http://qdrant:6333
+    KHETT_SEED_DEMO: ${KHETT_SEED_DEMO:-}
+    KHETT_SKIP_BOOTSTRAP: ${KHETT_SKIP_BOOTSTRAP:-}
+  secrets: [django_key, postgres_password, evidence_key, service_token, admin_password]
+  volumes: ['${KHETT_STATE_ROOT:-.}/.runtime/db:/code/db']
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:742f40ea20b9ff2ff31db5458d127452988a2164df9e17441e191f3b72252193
+    environment:
+      POSTGRES_DB: khett
+      POSTGRES_USER: khett
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U khett -d khett']
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+  backend:
+    <<: *backend
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health/', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 300s
+  worker:
+    <<: *backend
+    entrypoint: [python, manage.py, khett_worker]
+    depends_on:
+      backend: {condition: service_healthy}
+      analyzer: {condition: service_healthy}
+  huey:
+    <<: *backend
+    entrypoint: [python, manage.py, run_huey, -w, '2']
+    depends_on:
+      backend: {condition: service_healthy}
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: khett-frontend:local
+    environment:
+      PUBLIC_BACKEND_API_URL: http://backend:8000/api
+      PUBLIC_BACKEND_API_EXPOSED_URL: ${KHETT_URL:-https://localhost:8443}/api
+      ORIGIN: ${KHETT_URL:-https://localhost:8443}
+      PROTOCOL_HEADER: x-forwarded-proto
+      HOST_HEADER: x-forwarded-host
+      BODY_SIZE_LIMIT: '25000000'
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:3000/login').then(r=>{if(r.status!==200)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 15s
+      retries: 10
+    restart: unless-stopped
+  analyzer:
+    build:
+      context: .
+      dockerfile: services/analyzer/Dockerfile
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      CODEX_URL: http://codex:8020
+    user: "${KHETT_UID:-1001}:${KHETT_GID:-1001}"
+    secrets: [service_token]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8010/health')"]
+      interval: 15s
+      retries: 10
+    depends_on: [qdrant, codex]
+    restart: unless-stopped
+  codex:
+    build:
+      context: .
+      dockerfile: services/codex/Dockerfile
+    environment:
+      KHETT_CODEX_MODEL: ${KHETT_CODEX_MODEL:-}
+    user: "${KHETT_UID:-1001}:${KHETT_GID:-1001}"
+    secrets: [service_token]
+    volumes: ['${KHETT_STATE_ROOT:-.}/.runtime/codex:/var/lib/khett-codex']
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    pids_limit: 256
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8020/health')"]
+      interval: 15s
+      retries: 10
+    restart: unless-stopped
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    volumes: [qdrant_data:/qdrant/storage]
+    restart: unless-stopped
+  proxy:
+    image: caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    ports: ['127.0.0.1:8443:8443']
+    environment:
+      KHETT_URL: ${KHETT_URL:-https://localhost:8443}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - ${KHETT_STATE_ROOT:-.}/.runtime/source:/srv/source:ro
+    depends_on: [frontend]
+    restart: unless-stopped
+secrets:
+  django_key: {file: '${KHETT_STATE_ROOT:-.}/.secrets/django_key'}
+  postgres_password: {file: '${KHETT_STATE_ROOT:-.}/.secrets/postgres_password'}
+  admin_password: {file: '${KHETT_STATE_ROOT:-.}/.secrets/admin_password'}
+  evidence_key: {file: '${KHETT_STATE_ROOT:-.}/.secrets/evidence_key'}
+  service_token: {file: '${KHETT_STATE_ROOT:-.}/.secrets/service_token'}
+volumes:
+  postgres_data:
+  qdrant_data:
+  caddy_data:
+  caddy_config:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${KHETT_SUBNET:-10.248.42.0/24}

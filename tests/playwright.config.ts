@@ -1,0 +1,2 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({testDir:'.',testMatch:'*.spec.ts',fullyParallel:false,workers:1,timeout:90000,use:{baseURL:process.env.KHETT_TEST_URL||'https://localhost:8443',ignoreHTTPSErrors:true,headless:true,viewport:{width:1440,height:1100},screenshot:'off',trace:'off'},reporter:[['list'],['json',{outputFile:'../.runtime/browser-results.json'}]]});
