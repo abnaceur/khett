@@ -1,26 +1,24 @@
 # KHETT
 
-An evidence workspace where a reviewer can trace an AI recommendation back to a document.
+KHETT helps a governance reviewer answer a practical question. Which passage in the evidence supports this assessment, and who approved it?
 
 <p align="center">
   <img src="docs/portfolio/khett.webp" width="552" alt="A green checklist beside a shield with a raised white tick.">
 </p>
 
-Open a control, inspect the evidence behind a suggested assessment and record the human reviewer’s decision. The report should let another reviewer follow the same trail.
+[Run locally](#local-deployment) · [Architecture](docs/ARCHITECTURE.md) · [Acceptance checks](docs/ACCEPTANCE.md) · [License and upstream](#licensing)
 
-The [architecture](docs/ARCHITECTURE.md) explains the workspace. The [upstream notes](docs/UPSTREAM.md) identify the pinned CISO Assistant Community base and the [acceptance checklist](docs/ACCEPTANCE.md) tracks verification.
+## Follow one decision
 
-`Django` · `SvelteKit` · `Qdrant` · `Codex`
+1. Select a workspace and add a document. The demo workspace also provides sample evidence.
+2. Open an assessment and compare the suggested answer with the cited source passages.
+3. Record a human decision and its rationale. Assign any corrective work and follow it into the report.
 
-[Local setup](#local-deployment) · [Licensing](#licensing)
+The AI drafts an assessment. The reviewer owns the decision. Another reviewer can follow the same evidence trail when revisiting the result.
 
-## Project notes
+## How the workspace is built
 
-Governance, made traceable.
-
-KHETT extends CISO Assistant Community v4.1.3 with an organization-scoped evidence
-workspace, Codex-assisted assessments, human review and twelve governance reports.
-The upstream Django/SvelteKit GRC platform remains available from the sidebar.
+KHETT extends [CISO Assistant Community](docs/UPSTREAM.md) with organization-scoped evidence search, a Codex connector and twelve governance reports. The Django backend and SvelteKit interface share the existing GRC workflows. Qdrant supports retrieval. The [deployment notes](docs/DEPLOYMENT.md) describe the service boundaries and configuration.
 
 ## Local deployment
 
